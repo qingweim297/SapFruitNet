@@ -2,7 +2,7 @@
 
 Official implementation accompanying the manuscript:
 
-**Dynamic estimation of individual *Sapindus mukorossi* Gaertn. fruit counts using multi-temporal drone imagery and deep learning**
+**SapFruitNet: Counting visible fruit on individual Sapindus mukorossi Gaertn. trees in drone imagery using crown detection and density regression**
 
 ## Overview
 
@@ -55,6 +55,12 @@ python test_image_patch.py --arch full --model-path best_model_mae-7.65_epoch-17
 ```
 
 The script reports fruit-count estimates and saves predicted density maps as `.npy` files under `pred_maps/`.
+
+## Visualization
+
+Use `visualize_density.py` to generate side-by-side comparison materials for a single image. The script saves the predicted density heatmap (`pred_map.png`) and the ground-truth density heatmap (`gt_dmap.png`) under `vis/`.
+
+The script takes an input image and a trained checkpoint through `--image_path` and `--weight_path`. It also requires the corresponding `.mat` point annotation and a precomputed ground-truth `.npy` density map in `density_maps_constant15/`.
 
 ## Experimental Results
 
