@@ -34,7 +34,7 @@ def parse_args():
                         help='sinkhorn iterations')
     parser.add_argument('--norm-cood', type=int, default=0,
                         help='whether to normalize coordinates in OT distance')
-    parser.add_argument('--run-name', default='CCTrans', help='run name for logging')
+    parser.add_argument('--run-name', default='SapFruitNet', help='run name for logging')
     parser.add_argument('--wandb', default=0, type=int, help='enable wandb')
     parser.add_argument('--arch', default='full', type=str,
                         choices=['full', 'stem', 'head', 'light', 'hybrid',
