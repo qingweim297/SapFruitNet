@@ -88,11 +88,11 @@ The dataset used for model training and evaluation can be downloaded from:
 - **Baidu Netdisk:** https://pan.baidu.com/s/1Z4eh_S5AkJruwMEQR7IpWQ
 - **Extraction code:** `94de`
 
-### Pretrained Model
+### Trained Model Checkpoint
 
-The best-performing SapFruitNet checkpoint (`best_model_mae-7.50_epoch-1776.pth`) can be downloaded from:
+The trained SapFruitNet checkpoint (`best_model_mae-7.65_epoch-1780.pth`) is available for download.
 
-- **Baidu Netdisk:** https://pan.baidu.com/s/1ZqwM0Icov_5SCHbCCneqFw
-- **Extraction code:** `w79r`
+- **Baidu Netdisk:** [Download the checkpoint](https://pan.baidu.com/s/1OMlHAMsRq6eDXPSNa2EBBw?pwd=aia5)
+- **Extraction code:** `aia5`
 
-The pretrained model can be used for model evaluation and fruit-density-map prediction following the instructions provided in the Testing section.
+The checkpoint can be used for model evaluation and fruit density map prediction. See the Testing section for usage.
