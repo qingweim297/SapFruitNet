@@ -2,7 +2,7 @@
 
 Official implementation accompanying the manuscript:
 
-**Dynamic estimation of individual *Sapindus mukorossi* Gaertn. fruit counts using multi-temporal drone imagery and deep learning**
+**SapFruitNet: Counting visible fruit on individual Sapindus mukorossi Gaertn. trees in drone imagery using crown detection and density regression**
 
 ## Overview
 
