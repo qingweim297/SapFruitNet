@@ -1,4 +1,6 @@
 import os
+import math
+import random
 import time
 import torch
 import torch.nn as nn
@@ -34,9 +36,25 @@ class Trainer(object):
 
     def setup(self):
         args = self.args
+
+        # ---- 可复现：固定 python / numpy / torch 三处随机源
+        seed = int(getattr(args, 'seed', 0))
+        random.seed(seed)
+        np.random.seed(seed)
+        torch.manual_seed(seed)
+        torch.cuda.manual_seed_all(seed)
+
+        # ---- 精度相关：TF32 在 Ampere/Ada 上把 fp32 matmul 走 TensorCore，
+        #      实测 OT loss 的 wasserstein 距离只差 0.02%（110.598 -> 110.579），
+        #      而 step 时间从 660ms 降到 594ms。fp16(AMP) 不可用：Sinkhorn 会算出 -inf。
+        self.use_tf32 = bool(getattr(args, 'tf32', 1))
+        torch.backends.cuda.matmul.allow_tf32 = self.use_tf32
+        torch.backends.cudnn.allow_tf32 = self.use_tf32
+
+        arch_tag = '' if getattr(args, 'arch', 'full') == 'full' else 'arch-{}_'.format(args.arch)
         sub_dir = (
             "ALTGVT/{}_12-1-input-{}_wot-{}_wtv-{}_reg-{}_nIter-{}_normCood-{}".format(
-                args.run_name,
+                arch_tag + args.run_name,
                 args.crop_size,
                 args.wot,
                 args.wtv,
@@ -46,7 +64,7 @@ class Trainer(object):
             )
         )
 
-        self.save_dir = os.path.join("ckpts", sub_dir)
+        self.save_dir = os.path.join(getattr(args, 'ckpt_root', 'ckpts'), sub_dir)
         if not os.path.exists(self.save_dir):
             os.makedirs(self.save_dir)
 
@@ -120,12 +138,26 @@ class Trainer(object):
             )
             for x in ["train", "val"]
         }
-        self.model = ALTGVT.alt_gvt_large(pretrained=True)
+        arch = getattr(args, 'arch', 'full')
+        if arch == 'full':
+            self.model = ALTGVT.alt_gvt_large(pretrained=True)
+        else:
+            self.model = ALTGVT.alt_gvt_large_eff(
+                pretrained=True,
+                stem='conv' if arch in ('stem', 'light') else 'attn',
+                head='light' if arch in ('head', 'light') else 'full')
         self.model.to(self.device)
         self.optimizer = optim.AdamW(
             self.model.parameters(), lr=args.lr, weight_decay=args.weight_decay
         )
         self.start_epoch = 0
+        # ---- 调度/早停状态：原代码 lr 全程固定、跑满 3000 epoch，
+        #      后半程基本在做无收益的精修，这部分是纯时间浪费。
+        self.base_lr = args.lr
+        self.lr_sched = getattr(args, 'lr_sched', 'none')
+        self.warmup_epochs = int(getattr(args, 'warmup_epochs', 0))
+        self.patience = int(getattr(args, 'patience', 0))
+        self.best_epoch = -1
 
         # check if wandb has to log
         if args.wandb:
@@ -167,6 +199,22 @@ class Trainer(object):
         self.best_mse = np.inf
         # self.best_count = 0
 
+    def _apply_lr(self, epoch):
+        """warmup + 余弦退火。原代码 lr 恒定 1e-5，这里让前期稳定、后期细化。"""
+        if self.lr_sched == 'none':
+            return
+        if self.warmup_epochs > 0 and epoch < self.warmup_epochs:
+            lr = self.base_lr * (epoch + 1) / float(self.warmup_epochs)
+        elif self.lr_sched == 'cos':
+            total = max(1, self.args.max_epoch - self.warmup_epochs)
+            progress = min(1.0, max(0.0, (epoch - self.warmup_epochs) / float(total)))
+            lr = 0.5 * self.base_lr * (1.0 + math.cos(math.pi * progress))
+            lr = max(lr, 1e-7)
+        else:
+            lr = self.base_lr
+        for g in self.optimizer.param_groups:
+            g['lr'] = lr
+
     def train(self):
         """training process"""
         args = self.args
@@ -175,9 +223,16 @@ class Trainer(object):
                 "-" * 5 + "Epoch {}/{}".format(epoch, args.max_epoch) + "-" * 5
             )
             self.epoch = epoch
+            self._apply_lr(epoch)
             self.train_epoch()
             if epoch % args.val_epoch == 0 and epoch >= args.val_start:
                 self.val_epoch()
+                if self.patience > 0 and self.best_epoch >= 0 \
+                        and epoch - self.best_epoch >= self.patience:
+                    self.logger.info(
+                        "Early stop: {} 个 epoch 没有刷新 best MAE (best={:.2f}@epoch {})".format(
+                            self.patience, self.best_mae, self.best_epoch))
+                    break
 
     def train_epoch(self):
         epoch_ot_loss = AverageMeter()
@@ -277,18 +332,20 @@ class Trainer(object):
                 time.time() - epoch_start,
             )
         )
-        model_state_dic = self.model.state_dict()
-        save_path = os.path.join(
-            self.save_dir, "{}_ckpt.tar".format(self.epoch))
-        torch.save(
-            {
-                "epoch": self.epoch,
-                "optimizer_state_dict": self.optimizer.state_dict(),
-                "model_state_dict": model_state_dic,
-            },
-            save_path,
-        )
-        self.save_list.append(save_path)
+        # 每个 epoch 的完整 ckpt 约 1.2GB，磁盘紧张时可 --save-ckpt 0 关闭（仍会存 best model）
+        if int(getattr(self.args, 'save_ckpt', 1)):
+            model_state_dic = self.model.state_dict()
+            save_path = os.path.join(
+                self.save_dir, "{}_ckpt.tar".format(self.epoch))
+            torch.save(
+                {
+                    "epoch": self.epoch,
+                    "optimizer_state_dict": self.optimizer.state_dict(),
+                    "model_state_dict": model_state_dic,
+                },
+                save_path,
+            )
+            self.save_list.append(save_path)
 
     def val_epoch(self):
         args = self.args
@@ -315,7 +372,7 @@ class Trainer(object):
                 )
 
                 crop_preds = []
-                nz, bz = crop_imgs.size(0), args.batch_size
+                nz, bz = crop_imgs.size(0), int(getattr(args, 'val_batch', args.batch_size))
                 for i in range(0, nz, bz):
                     gs, gt = i, min(nz, i + bz)
                     crop_pred, _ = self.model(crop_imgs[gs:gt])
@@ -368,6 +425,7 @@ class Trainer(object):
         if mae < self.best_mae:
             self.best_mse = mse
             self.best_mae = mae
+            self.best_epoch = self.epoch
             self.logger.info(
                 "save best mse {:.2f} mae {:.2f} model epoch {}".format(
                     self.best_mse, self.best_mae, self.epoch

@@ -38,35 +38,23 @@ Before training:
 
 ## Training
 
+Download the ImageNet-pretrained `alt_gvt_large.pth` from the [official Twins Model Zoo](https://github.com/Meituan-AutoML/Twins#model-zoo) under Image Classification → ALTGVT-Large. Place it at `Networks/alt_gvt_large.pth`.
+
+From the repository root, run:
+
 ```bash
-python scripts/train.py
-```
-
-Best checkpoint used in the manuscript:
-
-```text
-best\_model\_mae-7.50\_epoch-1776.pth
+python train.py --arch full --data-dir dataset/part_A_final
 ```
 
 ## Testing
 
-```bash
-python scripts/test.py
-```
-
-For high-resolution UAV images, patch-based inference can be used to obtain final density maps and fruit-count estimates.
-
-## Visualization
+Download `best_model_mae-7.65_epoch-1780.pth` from the Trained Model Checkpoint section and place it in the repository root.
 
 ```bash
-python scripts/visualize\_density.py
+python test_image_patch.py --arch full --model-path best_model_mae-7.65_epoch-1780.pth --data-path dataset/part_A_final --pred-density-map-path pred_maps
 ```
 
-Save visual outputs under:
-
-```text
-results/
-```
+The script reports fruit-count estimates and saves predicted density maps as `.npy` files under `pred_maps/`.
 
 ## Experimental Results
 
@@ -75,7 +63,7 @@ results/
 |CAN|26.75|37.77|
 |CSRNet|16.94|23.82|
 |DM-Count|10.43|18.34|
-|**SapFruitNet**|**7.50**|**12.57**|
+|**SapFruitNet**|**7.65**|**13.35**|
 
 ## Dataset and Pretrained Model
 

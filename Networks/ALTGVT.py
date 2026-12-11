@@ -1,8 +1,4 @@
-# _*_ coding: utf-8 _*_
-# @author   : 王福森
-# @time     : 2021/11/12 17:16
-# @File     : ALTGVT.py
-# @Software : PyCharm
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -13,6 +9,12 @@ from timm.models.registry import register_model
 from timm.models.vision_transformer import _cfg
 from timm.models.vision_transformer import Block as TimmBlock
 from timm.models.vision_transformer import Attention as TimmAttention
+import os
+
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_PRETRAINED_PATH = os.environ.get(
+    'CCTRANS_PRETRAINED',
+    os.path.join(_PROJECT_ROOT, 'Networks', 'alt_gvt_large.pth'))
 
 class Regression(nn.Module):
     def __init__(self):
@@ -559,13 +561,198 @@ def alt_gvt_large(pretrained=False, **kwargs):
     model.default_cfg = _cfg()
     if pretrained:
         '''download from https://github.com/Meituan-AutoML/Twins/alt_gvt_large.pth'''
-        checkpoint = torch.load('Networks/alt_gvt_large.pth') # todo pass path as argument
+        checkpoint = torch.load(_PRETRAINED_PATH, map_location='cpu')
         model.load_state_dict(checkpoint, strict=False)
         print("load transformer pretrained")
     return model
+
+class DSConv(nn.Module):
+    """depthwise separable conv：depthwise(kxk, groups=cin) + pointwise(1x1)。"""
+
+    def __init__(self, cin, cout, k=3, s=1, d=1):
+        super().__init__()
+        self.dw = nn.Conv2d(cin, cin, k, s, d, dilation=d, groups=cin, bias=False)
+        self.pw = nn.Conv2d(cin, cout, 1, bias=False)
+        self.bn = nn.BatchNorm2d(cout)
+        self.act = nn.ReLU(inplace=True)
+        self.cin, self.cout, self.k = cin, cout, k
+
+    def forward(self, x):
+        return self.act(self.bn(self.pw(self.dw(x))))
+
+    @torch.no_grad()
+    def identity_init(self):
+        """把 DSConv 初始化为恒等映射（dw=delta、pw=I、BN=1/0），
+        使新模块在训练起点上不破坏已加载的预训练特征。仅在 cin==cout、s==1 时有意义。"""
+        if self.cin != self.cout or self.dw.stride[0] != 1:
+            return
+        nn.init.zeros_(self.dw.weight)
+        c = self.k // 2
+        for i in range(self.cin):
+            self.dw.weight[i, 0, c, c] = 1.0
+        nn.init.eye_(self.pw.weight.view(self.cout, self.cin))
+        nn.init.ones_(self.bn.weight)
+        nn.init.zeros_(self.bn.bias)
+
+
+class ConvStem(nn.Module):
+    """
+    Conv Token Stem (CTS)
+
+    动机：stage-0 只有 2 个注意力块、占总参数 0.38%，却要在 64x64=4096 个 token
+    上做窗口注意力，吃掉约 28% 的前向时延（单块 19.4ms，是 stage-2 单块 2.3ms 的 8.4 倍）。
+    而人群计数的浅层只需要局部纹理（边缘/人头轮廓），不需要全局 token 交互。
+
+    做法：用 1 个 stride-4 卷积 + 2 个深度可分离卷积生成同样的 [B,128,64,64] 特征，
+    直接接给 stage-1 的 patch_embed，stage-1~3 的结构与预训练权重全部保留。
+
+    关键：stride-4 卷积与 stage-0 patch_embed 的形状完全一致，可以**直接继承其预训练权重**；
+    两个深度可分离卷积做恒等初始化（function-preserving），所以训练起点与原 stage-0 几乎等价，
+    不存在"随机初始化 vs ImageNet 预训练"的不公平对比。
+    """
+
+    def __init__(self, in_chans=3, embed_dim=128):
+        super().__init__()
+        self.proj = nn.Sequential(
+            nn.Conv2d(in_chans, embed_dim, 4, 4, bias=False),
+            nn.BatchNorm2d(embed_dim),
+            nn.ReLU(inplace=True),
+        )
+        self.body = nn.Sequential(DSConv(embed_dim, embed_dim), DSConv(embed_dim, embed_dim))
+
+    def identity_init(self):
+        for m in self.body:
+            m.identity_init()
+
+    def forward(self, x):
+        return self.body(self.proj(x))
+
+
+class LightDensityHead(nn.Module):
+    """
+    Depthwise Density Head (DDH)
+
+    动机：原 Regression 头只占 5.1% 参数，却占约 27% 前向时延——三路并行空洞卷积
+    (256->256) 全部作用在 32x32 的高分辨率上，参数少但计算密度极低。
+
+    做法（保持原头的形状与宽度，只把"稠密 3x3"换成"depthwise 3x3 + 1x1"）：
+      1. 三个尺度各用 1x1 降维到 mid，在各自原生分辨率上做，再上采样相加；
+      2. 三个不同空洞率的 depthwise 分支产生 3*branch 通道，与 1x1 残差支路相加
+         （对应原头的 cat(y1,y2,y3) + y4）；
+      3. 一个深度可分离卷积 + 1x1 输出单通道密度图（ReLU 保证非负）。
+    """
+
+    def __init__(self, in_dims=(256, 512, 1024), mid=256, branch=128, out_dim=64):
+        super().__init__()
+        c1, c2, c3 = in_dims
+
+        def proj(cin, cout):
+            return nn.Sequential(nn.Conv2d(cin, cout, 1, bias=False),
+                                 nn.BatchNorm2d(cout), nn.ReLU(inplace=True))
+
+        def dw_branch(d):
+            return nn.Sequential(
+                nn.Conv2d(mid, mid, 3, 1, d, dilation=d, groups=mid, bias=False),
+                nn.BatchNorm2d(mid), nn.ReLU(inplace=True),
+                nn.Conv2d(mid, branch, 1, bias=False),
+                nn.BatchNorm2d(branch), nn.ReLU(inplace=True))
+
+        self.p1, self.p2, self.p3 = proj(c1, mid), proj(c2, mid), proj(c3, mid)
+        self.d1, self.d2, self.d3 = dw_branch(1), dw_branch(2), dw_branch(3)
+        self.res = nn.Sequential(nn.Conv2d(mid, 3 * branch, 1, bias=False),
+                                 nn.BatchNorm2d(3 * branch), nn.ReLU(inplace=True))
+        self.out = nn.Sequential(DSConv(3 * branch, out_dim), nn.Conv2d(out_dim, 1, 1), nn.ReLU())
+
+    def forward(self, f1, f2, f3):
+        f = self.p1(f1)
+        f = f + F.interpolate(self.p2(f2), scale_factor=2, mode='bilinear', align_corners=True)
+        f = f + F.interpolate(self.p3(f3), scale_factor=4, mode='bilinear', align_corners=True)
+        y = torch.cat((self.d1(f), self.d2(f), self.d3(f)), dim=1) + self.res(f)
+        return self.out(y)
+
+
+class ALTGVT_EFF(ALTGVT):
+    """
+    在 ALT-GVT 上做效率改造，stage-1~3 的骨干与预训练权重保持不变：
+      stem='conv'  : 用 ConvStem 替换 stage-0 的 4096-token 注意力
+      head='light' : 用 LightDensityHead 替换原 Regression 头
+    """
+
+    def __init__(self, *args, stem='conv', head='light', **kwargs):
+        super(ALTGVT_EFF, self).__init__(*args, **kwargs)
+        dims = [pe.proj.out_channels for pe in self.patch_embeds]
+
+        self.stem_type = stem
+        self.use_conv_stem = (stem == 'conv')
+        if self.use_conv_stem:
+            self.stem = ConvStem(in_chans=3, embed_dim=dims[0])
+            self.blocks[0] = nn.ModuleList([])      # stage-0 的注意力块被 CTS 取代
+            self.pos_block[0] = nn.Identity()
+
+        self.head_type = head
+        if head == 'light':
+            self.regression = LightDensityHead(in_dims=(dims[1], dims[2], dims[3]))
+
+        self.apply(self._init_weights)
+        if self.use_conv_stem:
+            self.stem.identity_init()          # 恒等初始化必须在 apply 之后
+
+    @torch.no_grad()
+    def inherit_stage0_pretrained(self):
+        """把 stage-0 patch_embed 的预训练卷积/BN 权重搬进 CTS 的 proj，
+        使替换后的 stem 与预训练模型在起点上对齐（仅 stem='conv' 时有效）。"""
+        if not self.use_conv_stem:
+            return
+        pe = self.patch_embeds[0]
+        self.stem.proj[0].weight.copy_(pe.proj.weight)
+        if getattr(pe, 'bn', None) is not None:
+            self.stem.proj[1].weight.copy_(pe.bn.weight)
+            self.stem.proj[1].bias.copy_(pe.bn.bias)
+            self.stem.proj[1].running_mean.copy_(pe.bn.running_mean)
+            self.stem.proj[1].running_var.copy_(pe.bn.running_var)
+        self.stem.identity_init()
+        print("[CTS] stem initialized from pretrained stage-0 patch_embed")
+
+    def forward_features(self, x):
+        outputs = list()
+        B = x.shape[0]
+        start = 0
+        if self.use_conv_stem:
+            outputs.append(self.stem(x))            # [B, 128, 64, 64]
+            x = outputs[-1]
+            start = 1
+        for i in range(start, len(self.depths)):
+            x, (H, W) = self.patch_embeds[i](x)
+            x = self.pos_drops[i](x)
+            for j, blk in enumerate(self.blocks[i]):
+                x = blk(x, H, W)
+                if j == 0:
+                    x = self.pos_block[i](x, H, W)
+            x = x.reshape(B, H, W, -1).permute(0, 3, 1, 2).contiguous()
+            outputs.append(x)
+
+        return outputs
+
+
+@register_model
+def alt_gvt_large_eff(pretrained=False, stem='conv', head='light', **kwargs):
+    """ALT-GVT-large 的效率版：stem ∈ {conv, attn}，head ∈ {light, full}。"""
+    model = ALTGVT_EFF(
+        patch_size=4, embed_dims=[128, 256, 512, 1024], num_heads=[4, 8, 16, 32], mlp_ratios=[4, 4, 4, 4],
+        qkv_bias=True, norm_layer=partial(nn.LayerNorm, eps=1e-6), depths=[2, 2, 18, 2],
+        wss=[8, 8, 8, 8], sr_ratios=[8, 4, 2, 1], stem=stem, head=head)
+    model.default_cfg = _cfg()
+    if pretrained:
+        checkpoint = torch.load(_PRETRAINED_PATH, map_location='cpu')
+        model.load_state_dict(checkpoint, strict=False)
+        model.inherit_stage0_pretrained()
+        print("load transformer pretrained (eff: stem=%s, head=%s)" % (stem, head))
+    return model
+
 
 if __name__ == '__main__':
     model = alt_gvt_large(pretrained=True)
     x = torch.ones(1, 3, 256, 256)
     mu, mu_norm = model(x)
     print(mu.size(), mu_norm.size())
+

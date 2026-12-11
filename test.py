@@ -34,7 +34,7 @@ parser.add_argument('--batch-size', type=int, default=8,
                     help='train batch size')
 parser.add_argument('--crop-size', type=int, default=256,
                     help='the crop size of the train image')
-parser.add_argument('--model-path', type=str, default='best_model_mae-46.64_epoch-172.pth',
+parser.add_argument('--model-path', type=str, default='',
                     help='saved model path')
 parser.add_argument('--data-path', type=str, default='dataset/part_A_final',
                     help='dataset path')

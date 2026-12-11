@@ -1,8 +1,4 @@
-# _*_ coding: utf-8 _*_
-# @author   : 王福森
-# @time     : 2021/12/3 20:54
-# @File     : vis_densityMap.py
-# @Software : PyCharm
+
 from Networks import ALTGVT
 import numpy as np
 from torch.autograd import Variable
@@ -124,10 +120,10 @@ def vis(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('--device', default='0', help='assign device')
-    parser.add_argument("--image_path", type=str, default='dataset/part_A_final/test_data/images/1014'
+    parser.add_argument("--image_path", type=str, default=''
                                                           '.jpg',
                         help="the image path to be detected.")
-    parser.add_argument("--weight_path", type=str, default='best_model_mae-7.50_epoch-1776.pth',
+    parser.add_argument("--weight_path", type=str, default='',
                         help="the weight path to be loaded")
     parser.add_argument('--crop_size', type=int, default=256,
                         help='the crop size of the train image')

@@ -58,7 +58,7 @@ def gaussian_filter_density(img, points):
 # test code
 if __name__ == "__main__":
     # show an example to use function generate_density_map_with_fixed_kernel.
-    root = r'D:\soapberry\mengqw\CCTrans-main2\CCTrans-main\dataset'
+    root = r'D:\dataset'
 
     # now generate the ShanghaiA's ground truth
     part_A_train = os.path.join(root, 'part_A_final/train_data', 'images')
