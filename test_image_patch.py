@@ -30,7 +30,7 @@ def cal_new_tensor(img_tensor, min_size=256):
     return img_tensor
 
 
-parser = argparse.ArgumentParser(description='Test CCTrans and efficient variants')
+parser = argparse.ArgumentParser(description='Evaluate SapFruitNet and export density maps')
 parser.add_argument('--device', default='0', help='assign device')
 parser.add_argument('--batch-size', type=int, default=8, help='crop batch size')
 parser.add_argument('--crop-size', type=int, default=256, help='test crop size')

@@ -13,7 +13,7 @@ import os
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _PRETRAINED_PATH = os.environ.get(
-    'CCTRANS_PRETRAINED',
+    'SAPFRUITNET_PRETRAINED',
     os.path.join(_PROJECT_ROOT, 'Networks', 'alt_gvt_large.pth'))
 
 class Regression(nn.Module):

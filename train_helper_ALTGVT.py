@@ -162,7 +162,7 @@ class Trainer(object):
         # check if wandb has to log
         if args.wandb:
             self.wandb_run = wandb.init(
-            config=args, project="CTTrans", name=args.run_name
+            config=args, project="SapFruitNet", name=args.run_name
         )
         else : 
             wandb.init(mode="disabled")
