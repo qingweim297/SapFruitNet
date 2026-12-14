@@ -69,7 +69,8 @@ The script takes an input image and a trained checkpoint through `--image_path` 
 |CAN|26.75|37.77|
 |CSRNet|16.94|23.82|
 |DM-Count|10.43|18.34|
-|**SapFruitNet**|**7.65**|**13.35**|
+|CCTrans|7.50|12.57|
+|**SapFruitNet**|**7.12**|**12.05**|
 
 ## Dataset and Pretrained Model
 
