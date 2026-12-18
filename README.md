@@ -8,6 +8,26 @@ Official implementation accompanying the manuscript:
 
 SapFruitNet is a density-regression-based deep learning framework developed for fruit counting in individual *Sapindus mukorossi* trees from UAV RGB imagery under complex field conditions. The workflow covers UAV image preprocessing, density-map generation, model training, patch-based inference, quantitative evaluation, and density-map visualization.
 
+## Web Demo
+
+Try SapFruitNet in your browser at <https://yunlongzhang0826-sapfruitnet.static.hf.space/?v=2>. No local installation is required.
+
+Select **Load sample** or choose your own image. Under **Input mode**, choose the option that matches your image.
+
+| Input mode | What the platform does |
+| --- | --- |
+| **Automatic tree detection (UAV image)** | YOLOv13s detects individual tree crowns in a drone image. SapFruitNet estimates the visible fruit count for each crop and reports the total for the image. |
+| **Whole image as one crown (cropped image)** | SapFruitNet counts visible fruits directly in a single crown image, skipping crown detection. |
+
+Run the selected mode, then choose a crown to compare the crop, predicted density map, and overlay. Select **Download results ZIP** to save the images, density maps, and counts.
+
+### Example
+
+- **Top panel.** The detector found 23 crowns in one UAV image. SapFruitNet estimated 201 visible fruits in total, averaging 8.7 per detected crown.
+- **Bottom panel.** The crop labeled **T19** in the top panel was processed again in single-crown mode. The predicted density map summed to 22.8, displayed as **23 visible fruits**. T19 is already included in the total above.
+
+![SapFruitNet showing 23 detected crowns in a UAV image above and the T19 crop, density map, and overlay below](docs/images/sapfruitnet-web-demo.png)
+
 ## Main Features
 
 * UAV-based fruit counting under heterogeneous forest-canopy backgrounds.
