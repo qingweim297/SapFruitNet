@@ -2,7 +2,7 @@
 
 Official implementation accompanying the manuscript:
 
-**SapFruitNet: Counting visible fruit on individual Sapindus mukorossi Gaertn. trees in drone imagery using crown detection and density regression**
+**An efficient framework for Sapindus mukorossi Gaertn. fruit counting across ripening stages in drone imagery using crown detection and density regression**
 
 ## Overview
 
