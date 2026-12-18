@@ -28,6 +28,16 @@ Run the selected mode, then choose a crown to compare the crop, predicted densit
 
 ![SapFruitNet showing 23 detected crowns in a UAV image above and the T19 crop, density map, and overlay below](docs/images/sapfruitnet-web-demo.png)
 
+### Video Demonstration
+
+Watch the step-by-step demonstration of the SapFruitNet web platform,
+covering automatic crown detection, individual crown extraction,
+fruit counting, density map visualization, and result export.
+
+[![SapFruitNet Web Platform Demonstration](https://img.youtube.com/vi/r0NtMPcSfek/hqdefault.jpg)](https://youtu.be/r0NtMPcSfek)
+
+▶ [Watch the full demonstration on YouTube](https://youtu.be/r0NtMPcSfek)
+
 ## Main Features
 
 * UAV-based fruit counting under heterogeneous forest-canopy backgrounds.
