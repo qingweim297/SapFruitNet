@@ -1,13 +1,13 @@
--f https://download.pytorch.org/whl/cu113/torch_stable.html
-torch==1.10.0+cu113
-torchvision==0.11.1+cu113
-torchaudio==0.10.0+cu113 
-numpy>=1.16.5
-scipy>=1.3.0
-opencv-python
-gdown
-pillow
-gradio
+# SapFruitNet fruit counting | Python 3.12.16 | Windows x64 | CUDA 12.8
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.7.1+cu128
+torchvision==0.22.1+cu128
 timm==0.4.12
-wandb
-matplotlib
+numpy==2.5.4
+scipy==1.18.1
+opencv-python==5.1.0.95
+Pillow==13.0.0
+matplotlib==3.11.2
+wandb==0.31.3
+
+# Optional: install h5py separately to run k_nearest_gaussian_kernel.py.
