@@ -110,8 +110,8 @@ The dataset and the best-performing SapFruitNet model checkpoint used in this st
 
 The dataset used for model training and evaluation can be downloaded from:
 
-- **Baidu Netdisk:** https://pan.baidu.com/s/1Z4eh_S5AkJruwMEQR7IpWQ
-- **Extraction code:** `94de`
+- **Baidu Netdisk:** https://pan.baidu.com/s/1oql1VqYrflQCrDvv89vvfg
+- **Extraction code:** `b241`
 
 ### Trained Model Checkpoint
 
