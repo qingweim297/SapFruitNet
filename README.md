@@ -10,7 +10,7 @@ SapFruitNet is a density-regression-based deep learning framework developed for 
 
 ## Web Demo
 
-Try SapFruitNet in your browser at <https://yunlongzhang0826-sapfruitnet.static.hf.space/?v=2>. No local installation is required.
+Try SapFruitNet in your browser at <https://yunlongzhang0826-sapfruitnet.static.hf.space/?v=5>. No local installation is required.
 
 Select **Load sample** or choose your own image. Under **Input mode**, choose the option that matches your image.
 
