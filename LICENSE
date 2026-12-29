@@ -1,0 +1,21 @@
+SapFruitNet research data license
+
+The authors license the original SapFruitNet fruit-counting data they
+make available through this repository, including the linked crown
+images, fruit-point annotations and the split lists in splits/, under
+the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+This license applies only to rights the authors hold in those data.
+
+You may share and adapt these data for any purpose, including commercial
+use, subject to the license terms. Give appropriate credit, provide a
+link to the license, retain supplied notices and indicate any changes.
+
+Suggested attribution:
+Qingwei Meng et al., SapFruitNet fruit-counting dataset,
+https://github.com/qingweim297/SapFruitNet, CC BY 4.0.
+
+License summary: https://creativecommons.org/licenses/by/4.0/
+Legal terms: https://creativecommons.org/licenses/by/4.0/legalcode
+
+This notice does not license software, model weights, third-party
+materials or other rights outside the scope of the data license.
