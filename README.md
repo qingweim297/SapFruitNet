@@ -73,7 +73,7 @@ Download the ImageNet-pretrained `alt_gvt_large.pth` from the [official Twins Mo
 From the repository root, run:
 
 ```bash
-python train.py --arch full --data-dir dataset/part_A_final
+python train.py --arch mlp_lite --data-dir dataset/part_A_final
 ```
 
 ## Testing
@@ -81,7 +81,7 @@ python train.py --arch full --data-dir dataset/part_A_final
 Download `best.pth` from the Trained Model Checkpoint section and place it in the repository root.
 
 ```bash
-python test_image_patch.py --arch full --model-path best.pth --data-path dataset/part_A_final --pred-density-map-path pred_maps
+python test_image_patch.py --arch mlp_lite --model-path best.pth --data-path dataset/part_A_final --pred-density-map-path pred_maps
 ```
 
 The script reports fruit-count estimates and saves predicted density maps as `.npy` files under `pred_maps/`.
