@@ -25,7 +25,8 @@ Run the selected mode, then choose a crown to compare the crop, predicted densit
 
 - **Top panel.** The detector identified 23 individual tree crowns in a UAV image and automatically extracted 23 single-tree images for subsequent fruit counting.
 - **Bottom panel.** One extracted crown image was uploaded for single-tree fruit counting. SapFruitNet estimated **80 visible fruits**. The platform displays the original crown image, the predicted density map, and the corresponding density-map overlay.
-![SapFruitNet showing 23 detected crowns in a UAV image above and the T19 crop, density map, and overlay below](docs/images/sapfruitnet-web-demo.png)
+
+![SapFruitNet detects 23 crowns in a UAV image (top) and estimates 80 visible fruits in a single crown (bottom).](docs/images/sapfruitnet-web-demo.png)
 
 ### Video Demonstration
 
@@ -33,7 +34,7 @@ Watch the step-by-step demonstration of the SapFruitNet web platform,
 covering automatic crown detection, individual crown extraction,
 fruit counting, density map visualization, and result export.
 
-![SapFruitNet web platform showing individual crown detection and extraction above and single-tree fruit counting with density-map visualization below](docs/images/sapfruitnet-web-demo.png)
+[![SapFruitNet web platform video demonstration](https://img.youtube.com/vi/r0NtMPcSfek/hqdefault.jpg)](https://youtu.be/r0NtMPcSfek)
 
 ▶ [Watch the full demonstration on YouTube](https://youtu.be/r0NtMPcSfek)
 
