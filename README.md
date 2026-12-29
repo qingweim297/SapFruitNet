@@ -78,10 +78,10 @@ python train.py --arch full --data-dir dataset/part_A_final
 
 ## Testing
 
-Download `best_model_mae-7.65_epoch-1780.pth` from the Trained Model Checkpoint section and place it in the repository root.
+Download `best.pth` from the Trained Model Checkpoint section and place it in the repository root.
 
 ```bash
-python test_image_patch.py --arch full --model-path best_model_mae-7.65_epoch-1780.pth --data-path dataset/part_A_final --pred-density-map-path pred_maps
+python test_image_patch.py --arch full --model-path best.pth --data-path dataset/part_A_final --pred-density-map-path pred_maps
 ```
 
 The script reports fruit-count estimates and saves predicted density maps as `.npy` files under `pred_maps/`.
@@ -96,11 +96,11 @@ The script takes an input image and a trained checkpoint through `--image_path` 
 
 |Method|MAE|RMSE|
 |-|-:|-:|
-|CAN|26.75|37.77|
-|CSRNet|16.94|23.82|
-|DM-Count|10.43|18.34|
-|CCTrans|7.50|12.57|
-|**SapFruitNet**|**7.12**|**12.05**|
+|CAN|198.75|286.65|
+|CSRNet|143.09|215.28|
+|DM-Count|97.36|156.42|
+|CCTrans|79.21|126.12|
+|**SapFruitNet**|**66.18**|**118.99**|
 
 ## Dataset and Pretrained Model
 
@@ -115,7 +115,7 @@ The dataset used for model training and evaluation can be downloaded from:
 
 ### Trained Model Checkpoint
 
-The trained SapFruitNet checkpoint (`best_model_mae-7.65_epoch-1780.pth`) is available for download.
+The trained SapFruitNet checkpoint (`best.pth`) is available for download.
 
 - **Baidu Netdisk:** [Download the checkpoint](https://pan.baidu.com/s/1OMlHAMsRq6eDXPSNa2EBBw?pwd=aia5)
 - **Extraction code:** `aia5`
