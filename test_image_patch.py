@@ -37,6 +37,7 @@ parser.add_argument('--crop-size', type=int, default=256, help='test crop size')
 parser.add_argument('--model-path', type=str,
                     default='best_model_mae-46.64_epoch-172.pth')
 parser.add_argument('--data-path', type=str, default='dataset/part_A_final')
+parser.add_argument('--split-dir', help='Directory with split lists for sha/shb. Omit to scan all images.')
 parser.add_argument('--dataset', type=str, default='sha',
                     help='dataset name: qnrf, nwpu, sha, shb, custom')
 parser.add_argument('--arch', type=str, default='full',
@@ -52,7 +53,7 @@ def build_model(arch):
         token = 'mlp' if arch in ('mlp', 'mlp_lite') else arch
         head = 'full' if arch in ('mlp', 'mlp_lite') else 'light'
         return SapFruitNetEfficient.build_efficient_model(
-            pretrained=True, token=token, head=head,
+            pretrained=False, token=token, head=head,
             head_mid=96 if arch == 'mlp_lite' else 256,
             head_branch=48 if arch == 'mlp_lite' else 128)
     return ALTGVT.alt_gvt_large_eff(
@@ -74,7 +75,8 @@ def test(args, isSave=True):
             os.path.join(args.data_path, 'val'), args.crop_size, 8, method='val')
     elif args.dataset.lower() in ('sha', 'shb'):
         dataset = crowd.Crowd_sh(
-            os.path.join(args.data_path, 'test_data'), args.crop_size, 8, method='val')
+            os.path.join(args.data_path, 'test_data'), args.crop_size, 8, method='val',
+            split_dir=getattr(args, 'split_dir', None))
     elif args.dataset.lower() == 'custom':
         dataset = crowd.CustomDataset(
             args.data_path, args.crop_size, downsample_ratio=8, method='test')
@@ -85,8 +87,10 @@ def test(args, isSave=True):
         dataset, 1, shuffle=False, num_workers=0, pin_memory=True)
 
     model = build_model(args.arch).to(device)
-    state = torch.load(args.model_path, map_location=device)
-    model.load_state_dict(state)
+    state = torch.load(args.model_path, map_location='cpu', weights_only=True)
+    # Paired runs save the state dictionary alongside the epoch and validation MAE.
+    model.load_state_dict(state.get('model', state))
+    del state
     model.eval()
 
     latency = None
@@ -165,7 +169,7 @@ def test(args, isSave=True):
     image_errs = np.asarray(image_errs)
     mae = np.mean(np.abs(image_errs))
     mse = np.sqrt(np.mean(np.square(image_errs)))
-    print('{}: mae {}, mse {}\n'.format(args.model_path, mae, mse))
+    print('{}: mae {}, rmse {}\n'.format(args.model_path, mae, mse))
     if latency is not None:
         print('latency_ms {:.3f}'.format(latency))
 

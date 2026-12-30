@@ -43,8 +43,8 @@ def main():
         from datasets.crowd import crown_image_paths
         for split in ("train_data", "val_data"):
             folder = Path(args.data_dir) / split
-            for image in map(Path, crown_image_paths(folder)):
-                label = folder / "ground_truth" / (image.name.split(".")[0] + ".mat")
+            for image in map(Path, crown_image_paths(folder, args.split_dir)):
+                label = folder / "ground_truth" / (image.stem + ".mat")
                 if not label.is_file():
                     sys.exit(f"缺少标注 {label}")
     trainer = train.Trainer(args)

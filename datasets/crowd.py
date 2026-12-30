@@ -1,3 +1,4 @@
+from pathlib import Path
 from PIL import Image
 import torch.utils.data as data
 import os
@@ -162,8 +163,32 @@ class Crowd_nwpu(Base):
             return img, name
 
 
-def crown_image_paths(root_path):
+def crown_image_paths(root_path, split_dir=None):
     """Find crown images for exactly one split, including PNG validation files."""
+    root = Path(root_path)
+    if split_dir is not None:
+        split = {'train_data': 'train', 'val_data': 'val', 'test_data': 'test'}[root.name]
+        manifest = Path(split_dir) / (split + '.txt')
+        names = manifest.read_text(encoding='utf-8-sig').splitlines()
+        if not names:
+            raise ValueError(f"Empty split list: {manifest}")
+        seen = set()
+        paths = []
+        for name in names:
+            image = root / 'images' / name
+            if (image.name != name or '/' in name or '\\' in name
+                    or image.suffix.lower() not in ('.jpg', '.jpeg', '.png')):
+                raise ValueError(f"Invalid image name in {manifest}: {name!r}")
+            key = image.stem.casefold()
+            if key in seen:
+                raise ValueError(f"Duplicate image stem in {manifest}: {name}")
+            seen.add(key)
+            for path in (image, root / 'ground_truth' / (image.stem + '.mat')):
+                if not path.is_file():
+                    raise FileNotFoundError(f"Missing file for {manifest}: {path}")
+            paths.append(str(image))
+        return paths
+
     folder = os.path.join(root_path, 'images')
     with os.scandir(folder) as entries:
         paths = sorted(entry.path for entry in entries
@@ -176,22 +201,22 @@ def crown_image_paths(root_path):
 class Crowd_sh(Base):
     def __init__(self, root_path, crop_size,
                  downsample_ratio=8,
-                 method='train'):
+                 method='train', split_dir=None):
         super().__init__(root_path, crop_size, downsample_ratio)
         self.method = method
         if method not in ['train', 'val']:
             raise Exception("not implement")
 
-        self.im_list = crown_image_paths(self.root_path)
+        self.im_list = crown_image_paths(self.root_path, split_dir)
 
-        print('number of img [{}]: {}'.format(method, len(self.im_list)))
+        print('number of img [{}]: {}'.format(Path(root_path).name, len(self.im_list)))
 
     def __len__(self):
         return len(self.im_list)
 
     def __getitem__(self, item):
         img_path = self.im_list[item]
-        name = os.path.basename(img_path).split('.')[0]
+        name = Path(img_path).stem
         gd_path = os.path.join(self.root_path, 'ground_truth', '{}.mat'.format(name))
         img = Image.open(img_path).convert('RGB')
         keypoints = sio.loadmat(gd_path)['image_info'][0][0][0][0][0]

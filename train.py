@@ -14,6 +14,7 @@ def str2bool(v):
 def parse_args():
     parser = argparse.ArgumentParser(description='Train')
     parser.add_argument('--data-dir', default='dataset/part_A_final', help='data path')
+    parser.add_argument('--split-dir', help='Directory with split lists for sha/shb. Omit to scan all images.')
     parser.add_argument('--dataset', default='sha', help='dataset name: qnrf, nwpu, sha, shb, custom')
     parser.add_argument('--lr', type=float, default=1e-5, help='the initial learning rate')
     parser.add_argument('--weight-decay', type=float, default=1e-4, help='the weight decay')
@@ -21,7 +22,7 @@ def parse_args():
     parser.add_argument('--max-epoch', type=int, default=2000, help='max training epoch')
     parser.add_argument('--val-epoch', type=int, default=10, help='validation interval')
     parser.add_argument('--val-start', type=int, default=0, help='the epoch start to val')
-    parser.add_argument('--batch-size', type=int, default=16,
+    parser.add_argument('--batch-size', type=int, default=8,
                         help='train batch size (8G GPU usually uses 8)')
     parser.add_argument('--device', default='0', help='assign device')
     parser.add_argument('--num-workers', type=int, default=8, help='dataloader workers')

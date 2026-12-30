@@ -106,12 +106,14 @@ class Trainer(object):
                     args.crop_size,
                     downsample_ratio,
                     "train",
+                    split_dir=getattr(args, "split_dir", None),
                 ),
                 "val": Crowd_sh(
                     os.path.join(args.data_dir, "val_data"),
                     args.crop_size,
                     downsample_ratio,
                     "val",
+                    split_dir=getattr(args, "split_dir", None),
                 ),
             }
         elif args.dataset.lower() == "custom":
@@ -126,6 +128,8 @@ class Trainer(object):
         else:
             raise NotImplementedError
 
+        # A dedicated sampler generator keeps paired runs in the same image order.
+        self.train_generator = torch.Generator() if getattr(args, "split_dir", None) else None
         self.dataloaders = {
             x: DataLoader(
                 self.datasets[x],
@@ -133,6 +137,7 @@ class Trainer(object):
                             "train" else default_collate),
                 batch_size=(args.batch_size if x == "train" else 1),
                 shuffle=(True if x == "train" else False),
+                generator=self.train_generator if x == "train" else None,
                 num_workers=args.num_workers * self.device_count,
                 pin_memory=(True if x == "train" else False),
             )
@@ -150,7 +155,7 @@ class Trainer(object):
         self.optimizer = optim.AdamW(
             self.model.parameters(), lr=args.lr, weight_decay=args.weight_decay
         )
-        self.start_epoch = 0
+        self.start_epoch = 1
         # ---- 调度/早停状态：原代码 lr 全程固定、跑满 3000 epoch，
         #      后半程基本在做无收益的精修，这部分是纯时间浪费。
         self.base_lr = args.lr
@@ -203,8 +208,8 @@ class Trainer(object):
         """warmup + 余弦退火。原代码 lr 恒定 1e-5，这里让前期稳定、后期细化。"""
         if self.lr_sched == 'none':
             return
-        if self.warmup_epochs > 0 and epoch < self.warmup_epochs:
-            lr = self.base_lr * (epoch + 1) / float(self.warmup_epochs)
+        if self.warmup_epochs > 0 and epoch <= self.warmup_epochs:
+            lr = self.base_lr * epoch / float(self.warmup_epochs)
         elif self.lr_sched == 'cos':
             total = max(1, self.args.max_epoch - self.warmup_epochs)
             progress = min(1.0, max(0.0, (epoch - self.warmup_epochs) / float(total)))
@@ -222,6 +227,12 @@ class Trainer(object):
             self.logger.info(
                 "-" * 5 + "Epoch {}/{}".format(epoch, args.max_epoch) + "-" * 5
             )
+            if self.train_generator is not None:
+                epoch_seed = args.seed * 100000 + epoch
+                random.seed(epoch_seed)
+                np.random.seed(epoch_seed % (2**32))
+                torch.manual_seed(epoch_seed)
+                self.train_generator.manual_seed(epoch_seed)
             self.epoch = epoch
             self._apply_lr(epoch)
             self.train_epoch()

@@ -1,6 +1,12 @@
 # Fruit-counting splits
 
-These lists identify the crown images used in the paired CCTrans and
+## 404-image configuration
+
+Run [prepare_splits_404.py](../prepare_splits_404.py) on the pre-partitioned dataset to generate `404/train.txt`, `404/val.txt` and `404/test.txt`. The original image counts must be 282, 61 and 61, respectively. The training list also includes any validated saved augmentations. The script recognizes the suffixes `_bright`, `_flip`, `_crop`, `_rot<number>` and `_translate`. Use these suffixes only for derived files, with the original stem as the prefix.
+
+## Archived paired runs
+
+The three lists directly in this directory identify the crown images used in the paired CCTrans and
 SapFruitNet fruit-counting experiments. They do not describe the separate
 crown-detection dataset.
 
