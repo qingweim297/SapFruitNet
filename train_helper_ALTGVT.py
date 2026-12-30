@@ -108,7 +108,7 @@ class Trainer(object):
                     "train",
                 ),
                 "val": Crowd_sh(
-                    os.path.join(args.data_dir, "test_data"),
+                    os.path.join(args.data_dir, "val_data"),
                     args.crop_size,
                     downsample_ratio,
                     "val",

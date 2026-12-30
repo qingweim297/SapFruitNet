@@ -40,12 +40,10 @@ def main():
             print("Output:", model(train.torch.zeros(1, 3, 256, 256))[0].shape)
         return
     if args.dataset.lower() in ("sha", "shb"):
-        for split in ("train_data", "test_data"):
+        from datasets.crowd import crown_image_paths
+        for split in ("train_data", "val_data"):
             folder = Path(args.data_dir) / split
-            images = list((folder / "images").glob("*.jpg"))
-            if not images:
-                sys.exit(f"未找到训练或验证图像，请修改 DATA_DIR 或 --data-dir。当前检查目录 {folder / 'images'}")
-            for image in images:
+            for image in map(Path, crown_image_paths(folder)):
                 label = folder / "ground_truth" / (image.name.split(".")[0] + ".mat")
                 if not label.is_file():
                     sys.exit(f"缺少标注 {label}")

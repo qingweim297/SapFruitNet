@@ -162,6 +162,17 @@ class Crowd_nwpu(Base):
             return img, name
 
 
+def crown_image_paths(root_path):
+    """Find crown images for exactly one split, including PNG validation files."""
+    folder = os.path.join(root_path, 'images')
+    with os.scandir(folder) as entries:
+        paths = sorted(entry.path for entry in entries
+                       if entry.is_file() and entry.name.lower().endswith(('.jpg', '.jpeg', '.png')))
+    if not paths:
+        raise FileNotFoundError(f"No JPG or PNG images in {folder}")
+    return paths
+
+
 class Crowd_sh(Base):
     def __init__(self, root_path, crop_size,
                  downsample_ratio=8,
@@ -171,7 +182,7 @@ class Crowd_sh(Base):
         if method not in ['train', 'val']:
             raise Exception("not implement")
 
-        self.im_list = sorted(glob(os.path.join(self.root_path, 'images', '*.jpg')))
+        self.im_list = crown_image_paths(self.root_path)
 
         print('number of img [{}]: {}'.format(method, len(self.im_list)))
 

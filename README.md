@@ -76,6 +76,8 @@ From the repository root, run:
 python train.py --arch mlp_lite --data-dir dataset/part_A_final
 ```
 
+Use the [split lists](splits/README.md) to prepare `train_data`, `val_data`, and `test_data` under `dataset/part_A_final`. Each split needs `images/` (JPG or PNG) and `ground_truth/` (matching MAT files). Training uses `train_data` and selects checkpoints by MAE on `val_data`. Reserve `test_data` for final evaluation.
+
 ## Testing
 
 Download `best.pth` from the Trained Model Checkpoint section and place it in the repository root.
