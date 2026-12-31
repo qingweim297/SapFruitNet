@@ -8,6 +8,8 @@ Official implementation accompanying the manuscript:
 
 SapFruitNet is a density-regression-based deep learning framework developed for fruit counting in individual *Sapindus mukorossi* trees from UAV RGB imagery under complex field conditions. The workflow covers UAV image preprocessing, training with fruit-point annotations, patch-based inference, quantitative evaluation, and density-map visualization.
 
+[Download the dataset and trained model from Zenodo](#dataset-and-pretrained-model)
+
 ## Web Demo
 
 Try SapFruitNet in your browser at <https://yunlongzhang0826-sapfruitnet.static.hf.space/?v=5>. No local installation is required.
@@ -121,16 +123,33 @@ The CCTrans and SapFruitNet scores below are from the archived seed 0 runs using
 
 ## Dataset and Pretrained Model
 
-The links below provide access to fruit-counting data and a SapFruitNet checkpoint. For the paired comparison, verify the filenames against the [split lists](splits/README.md).
+### Zenodo downloads (version 1.0.0)
 
-### Dataset
+[DOI: 10.5281/zenodo.25822500](https://doi.org/10.5281/zenodo.25822500)
+
+| Download | Contents | Size |
+| --- | --- | ---: |
+| [Fruit-counting dataset](https://zenodo.org/records/25822500/files/SapFruitNet_counting_data.zip?download=1) | Crown images, point annotations, split lists and file manifest | 465.29 MB |
+| [SapFruitNet checkpoint](https://zenodo.org/records/25822500/files/SapFruitNet_counting_checkpoints.zip?download=1) | `best.pth` (seed 0, epoch 1980) | 322.95 MB |
+
+The archive contains **370 original crown images** (248 training, 61 validation and 61 test) and 730 augmented training images. The [archived split lists](splits/README.md) correspond to this dataset. The 404-image configuration described above is separate.
+
+Extract the dataset into `dataset/` and the checkpoint into the repository root. To evaluate the archived checkpoint on the 61 test images, run:
+
+```bash
+python test_image_patch.py --arch mlp_lite --model-path best.pth --data-path dataset/part_A_final --split-dir splits --batch-size 8 --pred-density-map-path pred_maps
+```
+
+For the Baidu Netdisk downloads below, verify the filenames against the [split lists](splits/README.md) before comparing results.
+
+### Dataset (Baidu Netdisk)
 
 The dataset used for model training and evaluation can be downloaded from:
 
 - **Baidu Netdisk:** https://pan.baidu.com/s/1oql1VqYrflQCrDvv89vvfg
 - **Extraction code:** `b241`
 
-### Trained Model Checkpoint
+### Trained Model Checkpoint (Baidu Netdisk)
 
 The trained SapFruitNet checkpoint (`best.pth`) is available for download.
 
